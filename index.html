@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2b170c">
 <title>14-1 SCORE</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <main>
@@ -27,7 +27,8 @@
       <li>「＋1」は1個入るたびに押します。</li>
       <li>「直接入力」は、今のイニングで取った合計数です。</li>
       <li>残り1個（ブレイクボール）になったら「1」をタップ。自動で15個に戻り、続けて数えます。</li>
-      <li>14個目と15個目が同時に入ったら「0」をタップします。</li>
+      <li>14個目と15個目が同時に入ったら、「＋1」は使わず「0」をタップします。</li>
+      <li>ファウルやセーフティのショットで入った球は数えません。球を戻した後の数をタップします。</li>
       <li>まちがえたら「↩ 戻す」。何手でも戻せます。</li>
     </ul>
     <h2>記号と点数</h2>
@@ -54,7 +55,7 @@
     <p class="now"><span>今回 <b id="pts">0</b> 点</span><span>残り <b id="left">15</b> 個</span></p>
     <p id="formula"></p>
     <div id="balls" aria-hidden="true"></div>
-    <p class="label">台に残っている球の数をタップ<br>1＝自動で組み直し ／ 0＝14・15個目が同時に入った</p>
+    <p class="label" id="padLabel"></p>
     <div id="pad"></div>
     <button id="plusBtn" class="big">＋1 ポケット</button>
     <form id="directForm">
@@ -109,7 +110,7 @@
   </div>
 </div>
 
-<script src="score.js"></script>
-<script src="app.js"></script>
+<script src="score.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

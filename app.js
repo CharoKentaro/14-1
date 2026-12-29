@@ -4,8 +4,14 @@ const $ = (s) => document.querySelector(s);
 const fresh = () => ({ setup: { names: ["ちゃろ", "相手"], targets: [50, 50], first: 0 }, actions: [] });
 
 let data, game;
+
+// 二度押し対策:交代・組み直し・勝利・取り消しの直後は、少しの間タップを受け付けない
+let lockedUntil = 0;
+const lock = (ms = 700) => { lockedUntil = Math.max(lockedUntil, Date.now() + ms); };
+const locked = () => Date.now() < lockedUntil;
 try {
   data = JSON.parse(localStorage.getItem(KEY)) || fresh();
+  data.actions = data.actions.filter((a) => a.type !== "rack"); // 旧版の操作を除く
   game = replay(data.setup, data.actions);
 } catch {
   data = fresh();
@@ -28,6 +34,7 @@ function el(tag, text, className) {
 function send(action) {
   const next = apply(game, action);
   if (next === game) return;
+  if (action.type === "end" || next.racks > game.racks) lock();
   game = next;
   data.actions.push(action);
   save();
@@ -36,7 +43,8 @@ function send(action) {
 }
 
 function undo() {
-  if (!data.actions.length) return;
+  if (locked() || !data.actions.length) return;
+  lock(500);
   data.actions.pop();
   game = replay(data.setup, data.actions);
   closeWin();
@@ -60,7 +68,9 @@ function render() {
       el("span", p.name, "name"),
       el("strong", total),
       el("span", `目標${p.target}・あと${Math.max(0, p.target - total)}`, "sub"));
-    if (p.fouls) card.append(el("span", `ファウル${p.fouls}回連続`, "warn"));
+    // 得点したイニングでは連続ファウルは切れる。行は常に置いて、ボタンの位置がずれないようにする
+    const show = p.fouls && !over && !(i === game.turn && run > 0);
+    card.append(el("span", show ? `ファウル${p.fouls}回連続` : "\u00a0", "warn"));
     return card;
   }));
 
@@ -68,6 +78,11 @@ function render() {
   $("#left").textContent = game.left;
   $("#formula").textContent = formula(game.start, game.added, game.left)
     + (game.racks ? `（組み直し${game.racks}回）` : "");
+  const racked = !over && game.racks > 0 && game.left === 15;
+  $("#padLabel").classList.toggle("notice", racked);
+  $("#padLabel").innerHTML = racked
+    ? "15個に組み直しました<br>押しまちがいなら「↩ 戻す」"
+    : "台に残っている球の数をタップ<br>1＝組み直し ／ 0＝14・15個目が同時";
   $("#balls").replaceChildren(...Array.from({ length: 15 }, (_, i) =>
     el("i", undefined, i < game.left ? "on" : "")));
 
@@ -101,6 +116,11 @@ function render() {
 
 // ×と3回目のファウルは、次に撞く人を選ぶ
 function endTurn(sym) {
+  if (locked()) return;
+  if ($("#direct").value !== "") {
+    alert("直接入力の数がまだ反映されていません。「反映」を押すか、数字を消してください。");
+    return;
+  }
   const p = game.players[game.turn];
   const third = sym === "F" && points(game) === 0 && p.fouls === 2;
   if (sym !== "×" && !third) return send({ type: "end", sym });
@@ -118,6 +138,11 @@ function endTurn(sym) {
 }
 
 function celebrate() {
+  // 勝った瞬間の二度押しで、結果が消えないようにする
+  lock(1200);
+  const buttons = document.querySelectorAll("#win button");
+  buttons.forEach((b) => (b.disabled = true));
+  setTimeout(() => buttons.forEach((b) => (b.disabled = false)), 1200);
   const box = $("#win");
   const w = game.players[game.winner];
   box.querySelector(".winner").textContent = `${w.name} の勝ち`;
@@ -150,6 +175,8 @@ function openSettings() {
 const readNames = () => [0, 1].map((i) => $("#name" + i).value.trim() || `プレイヤー${i + 1}`);
 
 function newGame(setup) {
+  lock();
+  $("#direct").value = "";
   data = { setup, actions: [] };
   game = replay(setup, []);
   closeWin();
@@ -160,12 +187,13 @@ function newGame(setup) {
 // ボタンの準備
 for (let n = 0; n <= 15; n++) {
   const b = el("button", n);
-  b.onclick = () => send({ type: "left", value: n });
+  b.onclick = () => { if (!locked()) send({ type: "left", value: n }); };
   $("#pad").append(b);
 }
 $("#plusBtn").onclick = () => send({ type: "left", value: game.left - 1 });
 $("#directForm").onsubmit = (e) => {
   e.preventDefault();
+  if (locked()) return;
   const v = $("#direct").value;
   if (v !== "") send({ type: "pocketed", value: Number(v) });
   $("#direct").value = "";
@@ -183,7 +211,12 @@ $("#helpBtn").onclick = () => {
 $("#setBtn").onclick = openSettings;
 $("#choiceCancel").onclick = () => $("#choice").close();
 $("#closeBtn").onclick = () => $("#settings").close();
+const readTargets = () => [0, 1].map((i) => Number($("#target" + i).value));
 $("#renameBtn").onclick = () => {
+  if (readTargets().some((t, i) => t !== data.setup.targets[i]) || Number($("#first").value) !== data.setup.first) {
+    alert("目標点と先攻の変更は「新しい試合を始める」で反映されます。試合を続けるなら、元の値に戻してください。");
+    return;
+  }
   data.setup.names = readNames();
   game = replay(data.setup, data.actions);
   save();
@@ -191,18 +224,27 @@ $("#renameBtn").onclick = () => {
   $("#settings").close();
 };
 $("#newBtn").onclick = () => {
+  const targets = readTargets();
+  if (!targets.every((t) => Number.isInteger(t) && t >= 1 && t <= 999)) {
+    alert("目標点は1〜999の整数で入力してください。");
+    return;
+  }
   if (data.actions.length && game.winner === null && !confirm("今の試合を消して、新しく始めますか？")) return;
-  const targets = [0, 1].map((i) => Math.min(999, Math.max(1, Math.floor(Number($("#target" + i).value)) || 50)));
   newGame({ names: readNames(), targets, first: Number($("#first").value) });
   $("#settings").close();
 };
-$("#againBtn").onclick = () => newGame(data.setup);
+$("#againBtn").onclick = () => {
+  if (confirm("この試合の記録を消して、もう1ゲーム始めますか？")) newGame(data.setup);
+};
 $("#winUndo").onclick = undo;
 $("#winClose").onclick = () => {
   closeWin();
   $("details").open = true;
   $("details").scrollIntoView();
 };
+
+// 別のタブで記録が変わったら読み直す(古い画面で上書きしないため)
+window.addEventListener("storage", (e) => { if (e.key === KEY) location.reload(); });
 
 render();
 if (game.winner !== null) celebrate();
