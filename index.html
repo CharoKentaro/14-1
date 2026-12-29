@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2b170c">
+<title>14-1 SCORE</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1><span class="eight">8</span> 14-1 SCORE</h1>
+    <button id="helpBtn" class="tool" aria-expanded="false" aria-controls="help">？</button>
+    <button id="undoBtn" class="tool">↩ 戻す</button>
+    <button id="setBtn" class="tool" aria-label="設定">⚙</button>
+  </header>
+
+  <section id="help" class="panel" hidden>
+    <h2>使い方</h2>
+    <ol>
+      <li>⚙で名前・目標点・先攻を決めて「新しい試合を始める」。</li>
+      <li>失敗したら、<b>台に残っている球の数</b>をタップ。</li>
+      <li>記号（－ S × F）を押すと記録して交代。</li>
+    </ol>
+    <ul>
+      <li>「＋1」は1個入るたびに押します。</li>
+      <li>「直接入力」は、今のイニングで取った合計数です。</li>
+      <li>残り1個になったら「ラックを組み直す」。14個目と15個目が同時に入ったら、残り0にしてから押します。</li>
+      <li>まちがえたら「↩ 戻す」。何手でも戻せます。</li>
+    </ul>
+    <h2>記号と点数</h2>
+    <dl>
+      <dt>－</dt><dd>ノーポケット（ミス）　0点</dd>
+      <dt>S</dt><dd>セーフティ　0点（入った球は戻す）</dd>
+      <dt>×</dt><dd>ブレイク失敗　−2点</dd>
+      <dt>F</dt><dd>ファウル・スクラッチ　−1点</dd>
+      <dt>3F</dt><dd>3回連続ファウル　合計−16点（自動）</dd>
+    </dl>
+    <h2>14-1のルール</h2>
+    <ul>
+      <li>ポケットと球を宣言して入れると1個1点。一緒に入った球も得点です。</li>
+      <li>オープニングブレイクは、宣言した球を入れるか、手球と的球2個以上をクッションに当てます。</li>
+      <li>ブレイク失敗は、3回連続ファウルに数えません。</li>
+      <li>先に目標点に届いた人の勝ちです。</li>
+    </ul>
+    <p>日本のNBA規定と国際WPA規定をもとにしています。大会では主催者の決まりを優先してください。</p>
+  </section>
+
+  <section id="scores"></section>
+
+  <section class="panel">
+    <p class="now"><span>今回 <b id="pts">0</b> 点</span><span>残り <b id="left">15</b> 個</span></p>
+    <p id="formula"></p>
+    <div id="balls" aria-hidden="true"></div>
+    <p class="label">台に残っている球の数をタップ</p>
+    <div id="pad"></div>
+    <button id="plusBtn" class="big">＋1 ポケット</button>
+    <form id="directForm">
+      <label for="direct">直接入力（取った数）</label>
+      <input id="direct" type="number" inputmode="numeric" min="0" max="999">
+      <button>反映</button>
+    </form>
+    <button id="rackBtn">ラックを組み直す</button>
+  </section>
+
+  <section id="symbols">
+    <button data-sym="－"><b>－</b><small>ノーポケ</small></button>
+    <button data-sym="S"><b>S</b><small>セーフティ</small></button>
+    <button data-sym="×"><b>×</b><small>ブレイク失敗</small></button>
+    <button data-sym="F"><b>F</b><small>ファウル</small></button>
+  </section>
+
+  <details class="panel">
+    <summary>スコア履歴（<span id="count">0</span>件）</summary>
+    <ol id="history"></ol>
+  </details>
+</main>
+
+<dialog id="choice">
+  <h2 id="choiceTitle"></h2>
+  <button id="choiceSame" class="big"></button>
+  <button id="choiceOther" class="big"></button>
+  <button id="choiceCancel">やめる</button>
+</dialog>
+
+<dialog id="settings">
+  <h2>設定</h2>
+  <div class="grid">
+    <label>プレイヤー1<input id="name0" maxlength="12"></label>
+    <label>目標点<input id="target0" type="number" inputmode="numeric" min="1" max="999"></label>
+    <label>プレイヤー2<input id="name1" maxlength="12"></label>
+    <label>目標点<input id="target1" type="number" inputmode="numeric" min="1" max="999"></label>
+  </div>
+  <label>先攻<select id="first"><option value="0">プレイヤー1</option><option value="1">プレイヤー2</option></select></label>
+  <button id="newBtn" class="big">新しい試合を始める</button>
+  <button id="renameBtn">名前だけ変える（試合は続ける）</button>
+  <button id="closeBtn">閉じる</button>
+</dialog>
+
+<div id="win" role="dialog" aria-label="勝利" hidden>
+  <div class="card">
+    <p class="congrats">Congratulations!</p>
+    <p class="winner"></p>
+    <p id="final"></p>
+    <button id="againBtn" class="big">もう1ゲーム</button>
+    <button id="winUndo">↩ 1手戻す</button>
+    <button id="winClose">閉じて履歴を見る</button>
+  </div>
+</div>
+
+<script src="score.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
