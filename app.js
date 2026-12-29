@@ -66,7 +66,8 @@ function render() {
 
   $("#pts").textContent = points(game);
   $("#left").textContent = game.left;
-  $("#formula").textContent = formula(game.start, game.added, game.left);
+  $("#formula").textContent = formula(game.start, game.added, game.left)
+    + (game.racks ? `（組み直し${game.racks}回）` : "");
   $("#balls").replaceChildren(...Array.from({ length: 15 }, (_, i) =>
     el("i", undefined, i < game.left ? "on" : "")));
 
@@ -76,8 +77,6 @@ function render() {
     b.classList.toggle("selected", n === game.left);
   });
   $("#plusBtn").disabled = over || game.left === 0;
-  $("#rackBtn").disabled = over || game.left > 1;
-  $("#rackBtn").classList.toggle("ready", !over && game.left <= 1);
   $("#directForm button").disabled = over;
   document.querySelectorAll("#symbols button").forEach((b) => {
     b.disabled = over || (b.dataset.sym === "×" && !(game.opening && points(game) === 0));
@@ -165,7 +164,6 @@ for (let n = 0; n <= 15; n++) {
   $("#pad").append(b);
 }
 $("#plusBtn").onclick = () => send({ type: "left", value: game.left - 1 });
-$("#rackBtn").onclick = () => send({ type: "rack" });
 $("#directForm").onsubmit = (e) => {
   e.preventDefault();
   const v = $("#direct").value;

@@ -26,7 +26,8 @@
     <ul>
       <li>「＋1」は1個入るたびに押します。</li>
       <li>「直接入力」は、今のイニングで取った合計数です。</li>
-      <li>残り1個になったら「ラックを組み直す」。14個目と15個目が同時に入ったら、残り0にしてから押します。</li>
+      <li>残り1個（ブレイクボール）になったら「1」をタップ。自動で15個に戻り、続けて数えます。</li>
+      <li>14個目と15個目が同時に入ったら「0」をタップします。</li>
       <li>まちがえたら「↩ 戻す」。何手でも戻せます。</li>
     </ul>
     <h2>記号と点数</h2>
@@ -53,7 +54,7 @@
     <p class="now"><span>今回 <b id="pts">0</b> 点</span><span>残り <b id="left">15</b> 個</span></p>
     <p id="formula"></p>
     <div id="balls" aria-hidden="true"></div>
-    <p class="label">台に残っている球の数をタップ</p>
+    <p class="label">台に残っている球の数をタップ<br>1＝自動で組み直し ／ 0＝14・15個目が同時に入った</p>
     <div id="pad"></div>
     <button id="plusBtn" class="big">＋1 ポケット</button>
     <form id="directForm">
@@ -61,7 +62,6 @@
       <input id="direct" type="number" inputmode="numeric" min="0" max="999">
       <button>反映</button>
     </form>
-    <button id="rackBtn">ラックを組み直す</button>
   </section>
 
   <section id="symbols">

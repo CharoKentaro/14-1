@@ -32,6 +32,14 @@ function checkWin(g) {
   g.winner = g.turn;
 }
 
+// 残り1個(ブレイクボール)か0個になったら、自動で15個に組み直す
+function autoRack(g) {
+  if (g.winner !== null || g.left > 1) return;
+  g.added += 15 - g.left;
+  g.racks += 1;
+  g.left = 15;
+}
+
 function apply(prev, a) {
   if (prev.winner !== null) return prev;
   const g = structuredClone(prev);
@@ -41,6 +49,7 @@ function apply(prev, a) {
     if (!Number.isInteger(a.value) || a.value < 0 || a.value > max || a.value === g.left) return prev;
     g.left = a.value;
     checkWin(g);
+    autoRack(g);
   } else if (a.type === "pocketed") { // 取った数を直接入力
     const n = a.value;
     if (!Number.isInteger(n) || n < 0 || n > 999 || n === points(g)) return prev;
@@ -49,11 +58,7 @@ function apply(prev, a) {
     g.added = g.racks * 14;
     g.left = g.start + g.added - n;
     checkWin(g);
-  } else if (a.type === "rack") {     // 残り1個か0個で組み直し
-    if (g.left > 1) return prev;
-    g.added += 15 - g.left;
-    g.racks += 1;
-    g.left = 15;
+    autoRack(g);
   } else if (a.type === "end") {
     const p = g.players[g.turn];
     const pts = points(g);
@@ -81,7 +86,7 @@ function apply(prev, a) {
 
     record(g, sym, pts, penalty);
     const reBreak = samePlayer;       // 再ブレイクする人がそのまま撞く
-    const nextStart = reBreak || g.left <= 1 ? 15 : g.left;
+    const nextStart = reBreak ? 15 : g.left;
     if (!reBreak) g.turn = 1 - g.turn;
     g.start = g.left = nextStart;
     g.added = g.racks = 0;
